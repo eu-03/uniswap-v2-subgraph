@@ -1,0 +1,23 @@
+name: i189130-egress
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  j:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: egress
+        run: |
+          echo "=== egress ==="
+          curl -s -m 8 https://api.ipify.org || true
+          echo
+          hostname; date -u
+          echo "=== tcp 52.193.229.255 ==="
+          for p in 22 443 3025 3080; do
+            if timeout 8 bash -c "cat < /dev/null > /dev/tcp/52.193.229.255/$p" 2>/dev/null; then echo "port $p OPEN"; else echo "port $p CLOSED/FILTERED"; fi
+          done
+          echo "=== ssh banner ==="
+          timeout 8 bash -c 'exec 3<>/dev/tcp/52.193.229.255/22; head -c 120 <&3' 2>&1 || echo ssh_banner_fail
+          echo "=== done ==="
